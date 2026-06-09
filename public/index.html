@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<meta charset="UTF-8">
+<title>실시간 채팅방</title>
+
+<style>
+
+body{
+    margin:0;
+    background:#36393f;
+    color:white;
+    font-family:Arial, sans-serif;
+}
+
+#container{
+    width:800px;
+    margin:20px auto;
+}
+
+#header{
+    background:#2f3136;
+    padding:20px;
+    border-radius:10px;
+    margin-bottom:10px;
+}
+
+#messages{
+    background:#2f3136;
+    height:500px;
+    overflow-y:auto;
+    list-style:none;
+    padding:15px;
+    border-radius:10px;
+}
+
+#messages li{
+    margin-bottom:8px;
+}
+
+.system{
+    color:#43b581;
+    font-weight:bold;
+}
+
+#inputArea{
+    display:flex;
+    margin-top:10px;
+}
+
+#input{
+    flex:1;
+    padding:12px;
+    border:none;
+    border-radius:5px;
+}
+
+button{
+    margin-left:5px;
+    padding:12px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+button:hover{
+    opacity:0.9;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="container">
+
+    <div id="header">
+
+        <h2>💬 실시간 채팅방</h2>
+
+        <div>
+            현재 접속자 :
+            <span id="userCount">0</span>명
+        </div>
+
+        <br>
+
+        <input
+            id="nickname"
+            placeholder="닉네임 입력">
+
+        <button onclick="joinChat()">
+            입장
+        </button>
+
+    </div>
+
+    <ul id="messages"></ul>
+
+    <div id="inputArea">
+
+        <input
+            id="input"
+            placeholder="메시지 입력">
+
+        <button onclick="sendMessage()">
+            전송
+        </button>
+
+    </div>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+
+const socket = io();
+
+let joined = false;
+
+function joinChat(){
+
+    const nickname =
+        document.getElementById("nickname").value;
+
+    if(!nickname){
+
+        alert("닉네임을 입력하세요!");
+        return;
+
+    }
+
+    socket.emit("join", nickname);
+
+    joined = true;
+
+    document
+        .getElementById("nickname")
+        .disabled = true;
+}
+
+function sendMessage(){
+
+    if(!joined){
+
+        alert("먼저 입장하세요!");
+        return;
+
+    }
+
+    const input =
+        document.getElementById("input");
+
+    if(input.value.trim() === ""){
+        return;
+    }
+
+    socket.emit(
+        "chat message",
+        input.value
+    );
+
+    input.value = "";
+
+}
+
+document
+.getElementById("input")
+.addEventListener("keypress", function(e){
+
+    if(e.key === "Enter"){
+        sendMessage();
+    }
+
+});
+
+socket.on("chat history", (history)=>{
+
+    const messages =
+        document.getElementById("messages");
+
+    messages.innerHTML = "";
+
+    history.forEach((data)=>{
+
+        const li =
+            document.createElement("li");
+
+        li.textContent =
+            `[${data.time}] ${data.nickname}: ${data.message}`;
+
+        messages.appendChild(li);
+
+    });
+
+    scrollBottom();
+
+});
+
+socket.on("chat message", (data)=>{
+
+    const li =
+        document.createElement("li");
+
+    li.textContent =
+        `[${data.time}] ${data.nickname}: ${data.message}`;
+
+    document
+        .getElementById("messages")
+        .appendChild(li);
+
+    scrollBottom();
+
+});
+
+socket.on("system message", (msg)=>{
+
+    const li =
+        document.createElement("li");
+
+    li.className = "system";
+
+    li.textContent =
+        `[알림] ${msg}`;
+
+    document
+        .getElementById("messages")
+        .appendChild(li);
+
+    scrollBottom();
+
+});
+
+socket.on("user count", (count)=>{
+
+    document
+        .getElementById("userCount")
+        .textContent = count;
+
+});
+
+function scrollBottom(){
+
+    const messages =
+        document.getElementById("messages");
+
+    messages.scrollTop =
+        messages.scrollHeight;
+
+}
+
+</script>
+
+</body>
+</html>
